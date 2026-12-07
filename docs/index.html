@@ -40,6 +40,16 @@
   .example .score { font-weight: 700; text-align: right; }
   .example .why { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
   .hi { color: var(--good); } .lo { color: var(--accent); }
+  form.checker { display: grid; gap: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 18px; margin: 12px 0; }
+  form.checker label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+  form.checker .row { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+  form.checker input, form.checker textarea { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; width: 100%; }
+  form.checker .note { margin: 0; font-weight: 400; }
+  form.checker button { justify-self: start; font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: 6px; padding: 9px 18px; cursor: pointer; }
+  form.checker button:disabled { background: var(--muted); cursor: wait; }
+  .warn { font-size: 14px; background: #fefce8; border: 1px solid #fde68a; border-radius: 6px; padding: 6px 10px; margin: 8px 0; }
+  .warn.err { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+  @media (max-width: 600px) { form.checker .row { grid-template-columns: 1fr; } }
   .table-scroll { overflow-x: auto; margin: 16px 0; }
   table { border-collapse: collapse; width: 100%; font-size: 15px; }
   th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
@@ -213,7 +223,22 @@
 <section class="q" id="checker">
   <p class="qnum">7 &middot; The launch checker</p>
   <h2>Try a pitch before you launch</h2>
-  <p>The code includes a launch checker (<code>src/predict.py</code>). Two made-up examples, both launched at 12:01 am Pacific on a weekday unless noted:</p>
+  <p>Type a product's pitch and the text model scores it right here in your browser (nothing you type is sent anywhere). Launch time is Pacific time; Product Hunt's day starts at 12:01 am.</p>
+  <form id="checker-form" class="checker" autocomplete="off">
+    <label>Product name <input name="name" maxlength="6000" placeholder="RecipeBox"></label>
+    <label>Tagline <input name="tagline" maxlength="6000" placeholder="Notion for your recipes"></label>
+    <label><span>Description <span class="note">(optional)</span></span>
+      <textarea name="description" rows="3" placeholder="Save, organize and share recipes from any website in one click. Free for individuals, built for families."></textarea></label>
+    <div class="row">
+      <label><span>Topics <span class="note">(comma-separated)</span></span> <input name="topics" placeholder="productivity, food-drink"></label>
+      <label>Launch time <input name="launched" type="datetime-local"></label>
+    </div>
+    <p class="note">Common topics: <span id="topic-hints">loading&hellip;</span></p>
+    <button type="submit" disabled>Loading model&hellip;</button>
+  </form>
+  <div id="checker-result" aria-live="polite"></div>
+  <noscript><p class="note">The interactive checker needs JavaScript. The same model runs from the command line with <code>src/predict.py</code>.</p></noscript>
+  <p class="note">The browser runs the text model on its own (2024 test: 20% of daily picks were hits, the same as the final combined model). The command-line checker, <code>src/predict.py</code>, uses the combined model, so its numbers differ slightly. The two examples below come from the command line, both launched at 12:01 am Pacific on a weekday unless noted:</p>
   <div class="example">
     <div class="pitch">RecipeBox &mdash; "Notion for your recipes" (free, one click, built for families)</div>
     <div class="score hi">7.5% &middot; top 31%</div>
@@ -226,6 +251,7 @@
   </div>
   <h3>How the code handles errors and unexpected inputs</h3>
   <ul class="tight">
+    <li><strong>Same checks in the browser and in <code>src/predict.py</code>.</strong></li>
     <li><strong>Stops with a clear message:</strong> missing name or tagline, text fields that are not text, or an unreadable launch time ("next tuesday-ish").</li>
     <li><strong>Warns but still scores:</strong> descriptions over 5,000 characters (cut off), taglines over Product Hunt's 60-character limit, topics the model has never seen (ignored), mostly non-English text (the model learned from English), no description, or a launch time in the past.</li>
     <li><strong>Data pipeline:</strong> the download script retries, rejects error pages and corrupt files, and checks the expected columns exist. The preparation step drops unreadable dates, duplicate launch pages and days with too few launches to rank, and reports how many rows it dropped.</li>
@@ -256,5 +282,6 @@
     <p>Data: "Product Hunt launches" by Mathis Van Eetvelde on <a href="https://www.kaggle.com/datasets/mathisco01/product-hunt-launches">Kaggle</a>, collected from the Product Hunt API. Product Hunt's terms apply; the data is not redistributed here.</p>
   </div>
 </footer>
+<script src="checker.js"></script>
 </body>
 </html>

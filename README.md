@@ -26,9 +26,11 @@ the best rule of thumb and 4% for a random guess.
 | `src/train_evaluate.py` | Tunes, trains and evaluates every model; drift check |
 | `src/make_figures.py` | Charts and error-analysis tables for the webpage |
 | `src/predict.py` | Launch checker: scores a new launch, with input checks |
+| `src/export_web_model.py` | Exports the text model to JSON for the webpage's launch checker |
 | `tests/test_pipeline.py` | Tests for labeling, leakage protection and input errors |
 | `outputs/` | Result tables (CSV) written by the scripts |
 | `docs/` | The webpage (GitHub Pages) and its charts in `docs/figures/` |
+| `docs/checker.js`, `docs/model/text_model.json` | In-browser launch checker and the model weights it uses |
 | `.claude/skills/python-docstrings/` | The course docstring skill used to document the code |
 
 ## Reproduce the results
@@ -72,7 +74,21 @@ Tested with Python 3.9 on macOS. Run from the repository root.
    python -m pytest tests
    ```
 
-5. Try the launch checker:
+5. Rebuild the webpage's in-browser launch checker (optional; the
+   exported model is already committed):
+
+   ```bash
+   python src/export_web_model.py
+   ```
+
+   This writes `docs/model/text_model.json` (the text model's vocabulary,
+   word weights and scaling) and `data/processed/web_check.json`, 300 2024
+   launches with their Python scores. `docs/checker.js` repeats the text
+   model's steps in JavaScript; on those 300 launches its probabilities
+   matched Python to within 0.000001. To view the page locally, run
+   `python -m http.server` inside `docs/` and open http://localhost:8000.
+
+6. Try the command-line launch checker:
 
    ```bash
    python src/predict.py --name "RecipeBox" --tagline "Notion for your recipes" --description "Save, organize and share recipes from any website in one click. Free for individuals, built for families." --topics "productivity,food-drink" --launch "2026-12-15 00:01"
@@ -91,7 +107,8 @@ Tested with Python 3.9 on macOS. Run from the repository root.
 | Biggest misses and false alarms | `outputs/biggest_misses.csv`, `outputs/false_alarms.csv` |
 | Accuracy by main topic (AI 0.75, education 0.85) | `outputs/accuracy_by_topic.csv` |
 | Drift check 2025-2026 | `outputs/drift.csv`, `docs/figures/drift.png` |
-| Launch checker examples | `src/predict.py` with the inputs in step 5 (and the "Acme Solutions" example on the page) |
+| Launch checker examples | `src/predict.py` with the inputs in step 6 (and the "Acme Solutions" example on the page) |
+| Interactive launch checker | `docs/checker.js` with `docs/model/text_model.json` (text model only; from `src/export_web_model.py`) |
 | "Every top-5 launch was featured", "Ukraine" word check | Quick checks on `data/processed/launches.pkl`; the featured flag is excluded from all model inputs |
 
 ## Definitions and analytical choices
