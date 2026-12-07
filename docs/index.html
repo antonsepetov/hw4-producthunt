@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can AI Spot a Hit Product Launch?</title>
+<meta name="description" content="A machine learning model that reads how a new product describes itself on Product Hunt and predicts whether it will finish in the day's top 5.">
+<style>
+  :root {
+    --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #475569;
+    --line: #e2e8f0; --accent: #c2410c; --accent-soft: #fff7ed; --good: #15803d; --good-soft: #f0fdf4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 16px; }
+  header { padding: 56px 0 32px; border-bottom: 1px solid var(--line); background: var(--card); }
+  .eyebrow { color: var(--accent); font-weight: 600; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; margin: 0 0 8px; }
+  h1 { font-size: 38px; line-height: 1.2; margin: 0 0 16px; }
+  header p { color: var(--muted); margin: 0 0 12px; max-width: 740px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; padding: 0; list-style: none; }
+  .facts li { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; font-size: 14px; color: var(--muted); }
+  .facts strong { display: block; color: var(--text); font-size: 20px; }
+  nav.toc { margin: 28px 0 0; font-size: 15px; }
+  nav.toc a { color: var(--text); margin-right: 16px; white-space: nowrap; }
+  section.q { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 32px; margin: 32px 0; }
+  .qnum { color: var(--accent); font-weight: 700; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; margin: 0; }
+  h2 { font-size: 26px; line-height: 1.3; margin: 6px 0 20px; }
+  h3 { font-size: 15px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 28px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul.tight { margin: 0 0 12px; padding-left: 20px; }
+  ul.tight li { margin-bottom: 6px; }
+  figure { margin: 20px 0; }
+  figure img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
+  .finding { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 12px 0; }
+  .finding p:last-child { margin-bottom: 0; }
+  .example { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; margin: 10px 0; }
+  .example .pitch { font-weight: 600; }
+  .example .score { font-weight: 700; text-align: right; }
+  .example .why { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
+  .hi { color: var(--good); } .lo { color: var(--accent); }
+  .table-scroll { overflow-x: auto; margin: 16px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  tr.best td { background: var(--accent-soft); font-weight: 600; }
+  .note { font-size: 14px; color: var(--muted); }
+  code { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-size: 14px; }
+  footer { padding: 32px 0 56px; color: var(--muted); font-size: 15px; }
+  a { color: var(--accent); }
+  @media (max-width: 600px) { h1 { font-size: 30px; } section.q { padding: 22px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="eyebrow">15.561 HW 4 &middot; AI-assisted machine learning project</p>
+    <h1>Can AI spot a hit product launch, just by reading how it describes itself?</h1>
+    <p>Every day about 100 new products launch on <a href="https://www.producthunt.com">Product Hunt</a>, the site where startups and indie makers show off what they built. Only five finish in the day's top 5. I trained a model that reads a launch's name, one-line pitch and description, before any votes come in, and predicts whether it will be one of those five.</p>
+    <p>Tested on 2024 launches it had never seen, the model's daily picks were hits <strong>1 in 5 times</strong>, compared with 1 in 8 for the best rule of thumb and 1 in 23 for a random guess.</p>
+    <ul class="facts">
+      <li><strong>144,462</strong>launches studied (2021&ndash;2024)</li>
+      <li><strong>20%</strong>of the model's picks were hits</li>
+      <li><strong>12%</strong>for the best non-AI rule</li>
+      <li><strong>4%</strong>for a random guess</li>
+    </ul>
+    <nav class="toc">
+      <a href="#problem">Problem</a><a href="#data">Data</a><a href="#models">Models</a>
+      <a href="#results">Results</a><a href="#learned">What it learned</a><a href="#fails">Where it fails</a>
+      <a href="#checker">Launch checker</a><a href="#limits">Limitations</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section class="q" id="problem">
+  <p class="qnum">1 &middot; The problem</p>
+  <h2>Who would use this, and why use AI for it?</h2>
+  <p><strong>The question:</strong> given only what a founder writes before launch, will this product finish in the top 5 on its launch day?</p>
+  <ul class="tight">
+    <li><strong>Input:</strong> product name, tagline, description, topics (e.g. "Developer Tools") and launch day and time.</li>
+    <li><strong>Output:</strong> the chance of a top-5 finish, plus the words that push that chance up or down.</li>
+    <li><strong>Who it helps:</strong> a founder comparing pitch drafts before launch; an investor or scout deciding which of ~100 daily launches to look at first.</li>
+  </ul>
+  <h3>Can this be done without AI?</h3>
+  <p>Partly. Founders already follow rules of thumb: launch at 12:01&nbsp;am Pacific so you get a full day of votes, pick a popular category, write a real description. I turned two of these into non-AI baselines (section 3). They beat a random guess, but they can't read the pitch.</p>
+  <h3>Why machine learning can do better</h3>
+  <p>Whether a pitch sounds like a winner depends on its words: "free design tool for teams" and "we provide innovative business solutions" get very different receptions. No hand-written rule can weigh tens of thousands of words and phrases at once. A model can learn those weights from about 100,000 past launches whose outcome is already known, so the AI part (reading the text) is the core of the solution, not an add-on.</p>
+</section>
+
+<section class="q" id="data">
+  <p class="qnum">2 &middot; Data</p>
+  <h2>520,000 real launches with their recorded upvotes</h2>
+  <ul class="tight">
+    <li><strong>Source:</strong> <a href="https://www.kaggle.com/datasets/mathisco01/product-hunt-launches">"Product Hunt launches"</a> on Kaggle by Mathis Van Eetvelde, collected through Product Hunt's official API. Every launch from 2013 to June 2026 with its name, tagline, description, topics, launch time and upvote count.</li>
+    <li><strong>Labels (where "hit" comes from):</strong> for each day, I sorted that day's launches by upvotes. The top 5 are labeled <em>hit</em>, everyone else <em>not a hit</em>. Nobody had to guess or hand-label anything. The label is a sort of numbers Product Hunt recorded.</li>
+    <li><strong>Study window:</strong> 2021 to 2024 (about 100 launches a day). Earlier years are a different era of the site; 2025&ndash;2026 are used only for a separate drift check because Product Hunt changed how it features launches.</li>
+  </ul>
+  <h3>No peeking at the answer</h3>
+  <p>The model only gets what a founder knows before launch. Upvotes, comments, reviews and the "featured" badge are never used as inputs. The featured badge matters most: every single top-5 launch in the data was featured by Product Hunt's editors, so using it would give the answer away.</p>
+  <h3>Testing on the future</h3>
+  <div class="table-scroll"><table>
+    <tr><th>Period</th><th>Used for</th><th class="num">Launches</th><th class="num">Hit rate</th></tr>
+    <tr><td>Jan 2021 &ndash; Jun 2023</td><td>Training the models</td><td class="num">81,236</td><td class="num">5.6%</td></tr>
+    <tr><td>Jul &ndash; Dec 2023</td><td>Choosing settings and the final model</td><td class="num">19,689</td><td class="num">4.7%</td></tr>
+    <tr><td>All of 2024</td><td>Final test, used once</td><td class="num">43,537</td><td class="num">4.2%</td></tr>
+    <tr><td>Jan 2025 &ndash; Jun 2026</td><td>Drift check only</td><td class="num">176,342</td><td class="num">1.5%</td></tr>
+  </table></div>
+  <p class="note">Splitting by time (rather than at random) mirrors real use: you only know the past and have to call the future. The data itself is not in the code repository (its license is unstated and Product Hunt's terms apply); a script downloads it from Kaggle.</p>
+</section>
+
+<section class="q" id="models">
+  <p class="qnum">3 &middot; Models</p>
+  <h2>Two rules of thumb against three machine learning models</h2>
+  <div class="table-scroll"><table>
+    <tr><th>Approach</th><th>How it works</th></tr>
+    <tr><td>Rule: popular topics</td><td>Scores a launch by how often its topics produced hits in 2021&ndash;2023.</td></tr>
+    <tr><td>Rule: launch playbook</td><td>One point each for common launch advice: launch at 12:01 am Pacific, launch on a weekend (fewer rivals), write a 200+ character description.</td></tr>
+    <tr><td>ML: gradient boosting</td><td>Decision trees that learn from topics, timing and listing length. Strong on structured data, but cannot read words.</td></tr>
+    <tr><td>ML: text model</td><td>Logistic regression on TF-IDF word weights: it counts which words and two-word phrases appear, down-weights common ones, and learns how much each one raises or lowers the odds of a hit. Also sees timing.</td></tr>
+    <tr><td>ML: combined (final)</td><td>Blends the text model and gradient boosting; the blend weights are learned on the Jul&ndash;Dec 2023 period.</td></tr>
+  </table></div>
+  <h3>Why these models and not others</h3>
+  <ul class="tight">
+    <li><strong>Text model vs gradient boosting:</strong> boosting usually wins on table data, so it is the natural alternative. The question was whether reading the words adds anything beyond topic and timing. It does: the text model is clearly better (section 4).</li>
+    <li><strong>Logistic regression on TF-IDF vs a large language model:</strong> a language model might read pitches more deeply, but logistic regression trains in seconds on 100,000 launches, needs no paid API, and every word's weight can be inspected, which makes the results explainable and the launch checker possible. Its weakness: it treats words as separate tokens and does not understand meaning.</li>
+    <li><strong>Choosing the final model:</strong> settings were tuned and the final model chosen only on Jul&ndash;Dec 2023 data. The combined model scored best there, by a hair. The 2024 test was run once at the end.</li>
+  </ul>
+</section>
+
+<section class="q" id="results">
+  <p class="qnum">4 &middot; Results</p>
+  <h2>Reading the pitch beats every rule of thumb</h2>
+  <figure>
+    <img src="figures/model_comparison.png" alt="Bar chart: share of daily top-5 picks that were real hits in 2024. Random 4%, popular topics rule 11%, launch playbook rule 12%, gradient boosting 13%, text model 20%, combined 20%.">
+    <figcaption>Each day the model "picks" the 5 launches it scores highest. Bars show how many of those picks really finished top 5 in 2024. Lines are 95% confidence intervals.</figcaption>
+  </figure>
+  <div class="table-scroll"><table>
+    <tr><th>Model (tested on 2024)</th><th class="num">Picks that were hits</th><th class="num">Real hits in model's daily top 10</th><th class="num">PR-AUC</th><th class="num">ROC-AUC</th></tr>
+    <tr><td>Random guess</td><td class="num">4%</td><td class="num">9%</td><td class="num">0.04</td><td class="num">0.50</td></tr>
+    <tr><td>Rule: popular topics</td><td class="num">11%</td><td class="num">20%</td><td class="num">0.06</td><td class="num">0.62</td></tr>
+    <tr><td>Rule: launch playbook</td><td class="num">12%</td><td class="num">22%</td><td class="num">0.08</td><td class="num">0.70</td></tr>
+    <tr><td>ML: gradient boosting (no text)</td><td class="num">13%</td><td class="num">24%</td><td class="num">0.10</td><td class="num">0.75</td></tr>
+    <tr><td>ML: text model</td><td class="num">20%</td><td class="num">33%</td><td class="num">0.14</td><td class="num">0.79</td></tr>
+    <tr class="best"><td>ML: combined (final)</td><td class="num">20% <span class="note">(18&ndash;22%)</span></td><td class="num">34%</td><td class="num">0.14</td><td class="num">0.79</td></tr>
+  </table></div>
+  <h3>Why these measures</h3>
+  <ul class="tight">
+    <li><strong>Accuracy would be misleading:</strong> only 4% of launches are hits, so a model that says "not a hit" every time is 96% accurate and useless.</li>
+    <li><strong>Picks that were hits</strong> (precision of the daily top 5) answers the practical question: if I follow the model's picks, how often am I right?</li>
+    <li><strong>Real hits in the model's daily top 10</strong> (recall) asks how many winners a scout would catch by checking the model's top 10 each day.</li>
+    <li><strong>PR-AUC</strong> (average precision) summarizes how well the model ranks the rare hits above everything else; random scores 0.04. <strong>ROC-AUC</strong> is the chance a random hit scores above a random non-hit (0.5 = coin flip).</li>
+    <li>Confidence intervals come from resampling whole days 500 times, since launches on the same day compete with each other.</li>
+  </ul>
+  <figure>
+    <img src="figures/deciles.png" alt="Bar chart: hit rate by tenth of model score. Bottom tenth 0%, top tenth 15%.">
+    <figcaption>2024 launches split into ten equal groups by model score. The top tenth were hits 15% of the time (3.5x average); the bottom half, under 1%.</figcaption>
+  </figure>
+  <div class="finding">
+    <p><strong>Finding:</strong> the words do the work. Adding gradient boosting to the text model changed almost nothing (20.1% vs 20.1%), while gradient boosting without text was barely better than the playbook rule. A launch's pitch carries information that topic and timing do not.</p>
+  </div>
+</section>
+
+<section class="q" id="learned">
+  <p class="qnum">5 &middot; What it learned</p>
+  <h2>Builders' tools win; vague "solutions" lose</h2>
+  <figure>
+    <img src="figures/words.png" alt="Words linked to hits include free, design tools, no code, build, teams, saas, beautiful. Words linked to flops include android, template, service, provide, blockchain, game, solutions.">
+    <figcaption>The 15 words with the largest positive and negative weights in the text model (trained on 2021 to mid-2023).</figcaption>
+  </figure>
+  <ul class="tight">
+    <li><strong>Hits</strong> talk about concrete tools for makers: <em>free, design tools, no-code, build, teams, SaaS, Figma, Notion, Mac</em>. Product Hunt's audience is largely builders.</li>
+    <li><strong>Flops</strong> sound like agencies or generic listings: <em>provide, services, solutions, offers, management, template</em>, or sit in categories this crowd rarely upvotes: <em>Android, blockchain, games</em>.</li>
+    <li><strong>A caution:</strong> these are patterns, not causes. Adding "Notion" to a tagline will not earn votes. Some words are tied to a moment: <em>Ukraine</em> ranks high because many 2022 launches supporting Ukraine did well. That word will not help a launch in 2025.</li>
+  </ul>
+</section>
+
+<section class="q" id="fails">
+  <p class="qnum">6 &middot; Where it fails</p>
+  <h2>It misses buzz it cannot see and is fooled by clich&eacute;s</h2>
+  <h3>Hits the model ranked near the bottom of their day</h3>
+  <div class="table-scroll"><table>
+    <tr><th>Launch</th><th>Tagline</th><th class="num">Actual place</th><th class="num">Model's rank</th></tr>
+    <tr><td>Carrot Care</td><td>Understand &amp; optimise your bloodwork</td><td class="num">1st of 168</td><td class="num">133rd</td></tr>
+    <tr><td>Seamailer</td><td>Send marketing emails that bring results without limits</td><td class="num">1st of 191</td><td class="num">178th</td></tr>
+    <tr><td>Rainbow Weather</td><td>AI forecast, today's weather, and a hurricane tracker</td><td class="num">4th of 168</td><td class="num">158th</td></tr>
+    <tr><td>Let's Trip</td><td>A complete travel planning platform</td><td class="num">3rd of 143</td><td class="num">117th</td></tr>
+  </table></div>
+  <h3>Launches the model loved that flopped</h3>
+  <div class="table-scroll"><table>
+    <tr><th>Launch</th><th>Tagline</th><th class="num">Votes</th><th class="num">Actual place</th></tr>
+    <tr><td>BuildFast</td><td>Ship beautiful products in half the time</td><td class="num">5</td><td class="num">108th of 108</td></tr>
+    <tr><td>Comet UI</td><td>Build React apps lightning fast</td><td class="num">8</td><td class="num">74th of 80</td></tr>
+    <tr><td>StartupBolt</td><td>&#128640; Go from Zero to Startup Hero in 1 Hour!</td><td class="num">24</td><td class="num">25th of 125</td></tr>
+  </table></div>
+  <ul class="tight">
+    <li><strong>It cannot see the founder's network.</strong> A maker with a big audience or a well-organized launch can win with a plain pitch. That information is not in the data, and it is probably the biggest reason for misses.</li>
+    <li><strong>It lags behind changing taste.</strong> It learned that developer and design tools win; in 2024 many winners were consumer apps (health, weather, travel) and AI products. It is weakest on AI launches (ROC-AUC 0.75, the lowest of the large topics) and strongest on education and marketing (0.84&ndash;0.85).</li>
+    <li><strong>It rewards buzzwords.</strong> Pitches stuffed with "beautiful", "build", "free" and "lightning fast" score high whether or not the product is good.</li>
+  </ul>
+  <h3>Drift: when the platform changed</h3>
+  <figure>
+    <img src="figures/drift.png" alt="Line chart: model pick hit rate fell from 20% in 2024 to 4% in early 2026 as launches per day rose from 119 to 569; random guess fell from 4% to under 1%.">
+    <figcaption>The same final model applied to 2025&ndash;2026, after Product Hunt began featuring far fewer launches and daily volume grew almost fivefold.</figcaption>
+  </figure>
+  <p>As daily launches grew from 119 to 569, a top-5 spot got much harder for everyone and the model's hit rate fell. It still beats a random guess by about 5x, and its ranking ability (ROC-AUC 0.74&ndash;0.76) held up better than its hit rate. In practice, the model should be retrained on recent launches.</p>
+</section>
+
+<section class="q" id="checker">
+  <p class="qnum">7 &middot; The launch checker</p>
+  <h2>Try a pitch before you launch</h2>
+  <p>The code includes a launch checker (<code>src/predict.py</code>). Two made-up examples, both launched at 12:01 am Pacific on a weekday unless noted:</p>
+  <div class="example">
+    <div class="pitch">RecipeBox &mdash; "Notion for your recipes" (free, one click, built for families)</div>
+    <div class="score hi">7.5% &middot; top 31%</div>
+    <div class="why">Helping: <em>free, Notion, click, built</em>. Hurting: <em>recipes, families</em> (food apps rarely win here).</div>
+  </div>
+  <div class="example">
+    <div class="pitch">Acme Solutions &mdash; "We provide innovative business solutions and services" (launched 2 pm)</div>
+    <div class="score lo">&lt;0.1% &middot; bottom 1%</div>
+    <div class="why">Hurting: <em>services, solutions, business, provide</em>, plus launching mid-afternoon with half a day left.</div>
+  </div>
+  <h3>How the code handles errors and unexpected inputs</h3>
+  <ul class="tight">
+    <li><strong>Stops with a clear message:</strong> missing name or tagline, text fields that are not text, or an unreadable launch time ("next tuesday-ish").</li>
+    <li><strong>Warns but still scores:</strong> descriptions over 5,000 characters (cut off), taglines over Product Hunt's 60-character limit, topics the model has never seen (ignored), mostly non-English text (the model learned from English), no description, or a launch time in the past.</li>
+    <li><strong>Data pipeline:</strong> the download script retries, rejects error pages and corrupt files, and checks the expected columns exist. The preparation step drops unreadable dates, duplicate launch pages and days with too few launches to rank, and reports how many rows it dropped.</li>
+    <li><strong>Tests:</strong> eight automated tests check the labeling (exactly five hits per day), the time-zone conversion, that post-launch fields cannot leak into the inputs, and the input checks above.</li>
+  </ul>
+</section>
+
+<section class="q" id="limits">
+  <p class="qnum">8 &middot; Limitations and conclusions</p>
+  <h2>Useful for screening, not a crystal ball</h2>
+  <ul class="tight">
+    <li><strong>Popularity, not success.</strong> A top-5 finish is attention on one platform for one day, not revenue or survival.</li>
+    <li><strong>Final vote counts, not end-of-day counts.</strong> The data has each launch's votes when it was collected (2026). Most votes arrive on launch day, but a few products may have climbed later. Product Hunt's own daily ranking is not in the data, so the top 5 is rebuilt from vote counts.</li>
+    <li><strong>Missing information.</strong> No data on makers, their followers, images or videos, all of which likely matter.</li>
+    <li><strong>Patterns, not causes.</strong> The model can say which pitches resembled past winners, not which edits will earn more votes.</li>
+    <li><strong>It ages.</strong> Validation scores (Jul&ndash;Dec 2023) were higher than 2024 test scores, and accuracy fell further in 2025&ndash;2026. It needs regular retraining.</li>
+  </ul>
+  <div class="finding">
+    <p><strong>Conclusion:</strong> a simple, explainable text model that reads a launch's pitch picks Product Hunt winners 1 in 5 times, beating the best rule of thumb (1 in 8) and random guessing (1 in 23). Machine learning adds real value here because the signal is in the words, which rules of thumb cannot read. It is best used to screen and compare pitches, with the caveats that it cannot see a founder's network and that it needs retraining as tastes change.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Code, data download script and instructions to reproduce every number and chart: <a href="https://github.com/antonsepetov/hw4-producthunt">github.com/antonsepetov/hw4-producthunt</a>.</p>
+    <p>Data: "Product Hunt launches" by Mathis Van Eetvelde on <a href="https://www.kaggle.com/datasets/mathisco01/product-hunt-launches">Kaggle</a>, collected from the Product Hunt API. Product Hunt's terms apply; the data is not redistributed here.</p>
+  </div>
+</footer>
+</body>
+</html>

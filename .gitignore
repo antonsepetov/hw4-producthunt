@@ -1,0 +1,21 @@
+# Data is downloaded by src/download_data.py and is not redistributed
+data/
+
+# Local Claude Code settings
+.claude/settings.local.json
+.claude/launch.json
+
+# Python environment and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# macOS clutter
+.DS_Store
+
+# Trained models are rebuilt by src/train_evaluate.py
+outputs/models/
+
+# Full per-launch predictions repeat the dataset text; rebuilt by train_evaluate.py
+outputs/test_predictions.csv
